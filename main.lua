@@ -4,6 +4,7 @@ camera = require("camera")
 gravity = 1500
 
 
+
 local function collides(px, py)
   local g = world.grid
   local r = player.r
@@ -110,5 +111,26 @@ function love.keypressed(key)
   if key == "w" and player.onGround then
     player.vy = -player.jumpSpeed
     player.onGround = false
+  end
+end
+
+function love.mousepressed(x, y, button, istouch, presses)
+  if button == 1 then
+    local w, h = love.graphics.getWidth(), love.graphics.getHeight()
+    local wx = x - math.floor(w / 2 - camera.x)
+    local wy = y - math.floor(h / 2 - camera.y)
+
+
+    local tx = math.floor(wx / world.grid)
+    local ty = math.floor(wy / world.grid)
+
+    if not world.isSolid(tx, ty) then
+      table.insert(world.tiles, {tx, ty, "dirt"})
+
+      if not world.solid[tx] then
+        world.solid[tx] = {}
+      end
+      world.solid[tx][ty] = true
+    end
   end
 end
