@@ -1,2 +1,9 @@
-# cupid-terrlovia
-Terrlovia, a LÖVE game made with Cupid
+# Terrlovia
+
+[![Terrlovia](https://cupid.hackclub.com/api/games/v3qg1c5w1z/thumbnail.png?v=9b8d2350847d)](https://cupid.hackclub.com/play/v3qg1c5w1z)
+
+There is nothing to do, you can just admire this beutiful world
+
+**[Play it on Cupid](https://cupid.hackclub.com/play/v3qg1c5w1z)**
+
+Made with [Cupid](https://cupid.hackclub.com), a Hack Club program, in [LÖVE](https://love2d.org). Cupid updates this repository each time a devlog is posted from the game’s editor, so changes made here on GitHub are replaced by the next one. To write your own README, add a README.md to the game in the editor.
