@@ -1,41 +1,114 @@
 world = require("world")
 camera = require("camera")
 
+gravity = 1500
+
+
+local function collides(px, py)
+  local g = world.grid
+  local r = player.r
+  local left   = math.floor((px - r) / g)
+  local right  = math.floor((px + r - 0.001) / g)
+  local top    = math.floor((py - r) / g)
+  local bottom = math.floor((py + r - 0.001) / g)
+  for tx = left, right do
+    for ty = top, bottom do
+      if world.isSolid(tx, ty) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+local function spawnPlayer()
+  local col = 6
+  player.x = col * world.grid + world.grid / 2
+  player.y = world.surface[col] * world.grid - player.r
+  player.vx, player.vy = 0, 0
+  player.onGround = false
+end
+
 function love.load()
   world.load()
-  -- Runs once when the game starts.
-  x, y = 400, 300
-  speed = 200
-  camera.follow(x, y)
+
+  player = {
+    x = 0, y = 0,
+    r = 24,
+    vx = 0, vy = 0,
+    speed = 250,
+    jumpSpeed = 650,
+    onGround = false
+  }
+  spawnPlayer()
+  camera.follow(player.x, player.y)
 end
 
 function love.update(dt)
-  -- Runs every frame. dt is the time since the last frame, in seconds.
-  if love.keyboard.isDown("a") then x = x - speed * dt end
-  if love.keyboard.isDown("d") then x = x + speed * dt end
-  if love.keyboard.isDown("w") then y = y - speed * dt end
-  if love.keyboard.isDown("s") then y = y + speed * dt end
 
-  camera.follow(x, y)
+  dt = math.min(dt, 1 / 30)
+
+  local g = world.grid
+  local r = player.r
+
+
+  player.vx = 0
+  if love.keyboard.isDown("a") then player.vx = player.vx - player.speed end
+  if love.keyboard.isDown("d") then player.vx = player.vx + player.speed end
+
+  local newX = player.x + player.vx * dt
+  if collides(newX, player.y) then
+    if player.vx > 0 then
+      newX = math.floor((newX + r) / g) * g - r
+    elseif player.vx < 0 then
+      newX = (math.floor((newX - r) / g) + 1) * g + r
+    end
+  end
+  player.x = newX
+
+
+  player.vy = player.vy + gravity * dt
+  local newY = player.y + player.vy * dt
+  player.onGround = false
+  if collides(player.x, newY) then
+    if player.vy > 0 then
+
+      newY = math.floor((newY + r) / g) * g - r
+      player.onGround = true
+    else
+
+      newY = (math.floor((newY - r) / g) + 1) * g + r
+    end
+    player.vy = 0
+  end
+  player.y = newY
+
+
+  if player.y > 2000 then
+    spawnPlayer()
+  end
+
+  camera.follow(player.x, player.y)
 end
 
 function love.draw()
-  camera.attach()
-  world.draw()
-  -- Runs every frame after update. Draw everything here.
-  love.graphics.setColor(0.91, 0.29, 0.6)
-  love.graphics.circle("fill", x, y, 24)
 
+  camera.attach()
+    world.draw()
+    love.graphics.setColor(0.91, 0.29, 0.6)
+    love.graphics.circle("fill", player.x, player.y, player.r)
   camera.detach()
 
   love.graphics.setColor(1, 1, 1)
-  --love.graphics.print("Use the arrow keys to move", 10, 10)
+
 end
 
 function love.keypressed(key)
   if key == "escape" then
     love.event.quit()
   end
+  if key == "w" and player.onGround then
+    player.vy = -player.jumpSpeed
+    player.onGround = false
+  end
 end
-
-
