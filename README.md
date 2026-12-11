@@ -2,9 +2,9 @@
 
 [![Terrlovia](https://cupid.hackclub.com/api/games/v3qg1c5w1z/thumbnail.png?v=9b8d2350847d)](https://cupid.hackclub.com/play/v3qg1c5w1z)
 
-You can move around with A and D, jump with W. you can place and destoy block with mouse.
+You can move around with A and D, jump with W. you can place block with mouse.
 
-It's one of my first games in love2d. I am inspired by terraria and minecraft.
+This is one of my first projects in love2d. I am inspired by terratia and minecraft.
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/v3qg1c5w1z)**
 

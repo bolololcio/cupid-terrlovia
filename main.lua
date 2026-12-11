@@ -32,6 +32,7 @@ end
 
 function love.load()
   world.load()
+  love.graphics.setBackgroundColor(.25, .55, 1)
 
   player = {
     x = 0, y = 0,
@@ -39,8 +40,11 @@ function love.load()
     vx = 0, vy = 0,
     speed = 250,
     jumpSpeed = 650,
-    onGround = false
+    onGround = false,
+    scale = 4,
+    sprite = love.graphics.newImage("sprites/player.png")
   }
+
   spawnPlayer()
   camera.follow(player.x, player.y)
 end
@@ -73,11 +77,9 @@ function love.update(dt)
   player.onGround = false
   if collides(player.x, newY) then
     if player.vy > 0 then
-
       newY = math.floor((newY + r) / g) * g - r
       player.onGround = true
     else
-
       newY = (math.floor((newY - r) / g) + 1) * g + r
     end
     player.vy = 0
@@ -96,8 +98,14 @@ function love.draw()
 
   camera.attach()
     world.draw()
-    love.graphics.setColor(0.91, 0.29, 0.6)
-    love.graphics.circle("fill", player.x, player.y, player.r)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(
+      player.sprite,
+      player.x, player.y - 8,
+      0,
+      player.scale, player.scale,
+      player.sprite:getWidth() / 2, player.sprite:getHeight() / 2
+    )
   camera.detach()
 
   love.graphics.setColor(1, 1, 1)

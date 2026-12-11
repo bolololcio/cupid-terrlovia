@@ -1,5 +1,6 @@
 world = {}
 world.grid = 64
+world.size = 128
 world.tiles = {}
 world.solid = {}
 world.surface = {}
@@ -35,7 +36,7 @@ function world.load()
   setTextures()
   math.randomseed(os.time())
   local level = math.random(7, 9)
-  for i = 0, 32 do
+  for i = -world.size, world.size do
     if math.random(0, 1) == 1 then
       level = level + math.random(-1, 1)
     end
