@@ -16,7 +16,8 @@ function setTextures()
   world.textures = {
     grass = love.graphics.newImage("sprites/grass.png"),
     dirt = love.graphics.newImage("sprites/dirt.png"),
-    wood = love.graphics.newImage("sprites/wood.png")
+    wood = love.graphics.newImage("sprites/wood.png"),
+    stone = love.graphics.newImage("sprites/stone.png")
   }
 end
 
@@ -52,10 +53,16 @@ function world.load()
         table.insert(world.tiles, {i, level - 1 - k, "wood"})
       end
     end
-    for j = 1, 10 do
+    for j = 1, 5 do
       table.insert(world.tiles, {i, level + j, "dirt"})
       setSolid(i, level + j)
     end
+
+    for l = math.random(4, 5), 20 do
+      table.insert(world.tiles, {i, level + l, "stone"})
+      setSolid(i, level + l)
+    end
+
   end
 end
 

@@ -87,7 +87,7 @@ function love.update(dt)
   player.y = newY
 
 
-  if player.y > 2000 then
+  if player.y > 5000 then
     spawnPlayer()
   end
 
@@ -141,7 +141,7 @@ end
 function love.mousepressed(x, y, button, istouch, presses)
   local tx, ty = mouseToTile(x, y)
 
-  if button == 1 then
+  if button == 2 then
     if not world.isSolid(tx, ty) and not tileOverlapsPlayer(tx, ty) then
       table.insert(world.tiles, {tx, ty, "dirt"})
 
@@ -151,7 +151,7 @@ function love.mousepressed(x, y, button, istouch, presses)
       world.solid[tx][ty] = true
     end
 
-  elseif button == 2 then
+  elseif button == 1 then
     for i = #world.tiles, 1, -1 do
       local tile = world.tiles[i]
       if tile[1] == tx and tile[2] == ty then
