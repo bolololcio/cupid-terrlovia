@@ -4,6 +4,21 @@ world.tiles = {}
 world.solid = {}
 world.surface = {}
 
+world.colors = {
+  grass = {.35, .7, .35},
+  dirt  = {.36, .25, .2},
+  tree  = {1, 0, 0}
+}
+
+function setTextures()
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  world.textures = {
+    grass = love.graphics.newImage("sprites/grass.png"),
+    dirt = love.graphics.newImage("sprites/dirt.png"),
+    wood = love.graphics.newImage("sprites/wood.png")
+  }
+end
+
 local function setSolid(tx, ty)
   if not world.solid[tx] then
     world.solid[tx] = {}
@@ -17,6 +32,7 @@ function world.isSolid(tx, ty)
 end
 
 function world.load()
+  setTextures()
   math.randomseed(os.time())
   local level = math.random(7, 9)
   for i = 0, 32 do
@@ -32,7 +48,7 @@ function world.load()
     if math.random(1, 10) == 1 then
       local height = math.random(1, 4)
       for k = 0, height do
-        table.insert(world.tiles, {i, level - 1 - k, "tree"})
+        table.insert(world.tiles, {i, level - 1 - k, "wood"})
       end
     end
     for j = 1, 10 do
@@ -43,15 +59,23 @@ function world.load()
 end
 
 function world.draw()
+  local g = world.grid
   for i, tile in ipairs(world.tiles) do
-    if world.tiles[i][3] == "grass" then
-      love.graphics.setColor(.35, .7, .35)
-    elseif world.tiles[i][3] == "dirt" then
-      love.graphics.setColor(.36, .25, .2)
-    elseif world.tiles[i][3] == "tree" then
-      love.graphics.setColor(1, 0, 0)
+    local x = tile[1] * g
+    local y = tile[2] * g
+    local texture = world.textures[tile[3]]
+
+    if texture then
+      -- skalowanie obrazka do rozmiaru kafelka
+      local sx = g / texture:getWidth()
+      local sy = g / texture:getHeight()
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(texture, x, y, 0, sx, sy)
+    else
+      local c = world.colors[tile[3]] or {1, 0, 1}
+      love.graphics.setColor(c)
+      love.graphics.rectangle("fill", x, y, g, g)
     end
-    love.graphics.rectangle("fill", world.tiles[i][1] * world.grid, world.tiles[i][2] * world.grid, world.grid, world.grid)
   end
 end
 

@@ -114,23 +114,46 @@ function love.keypressed(key)
   end
 end
 
+
+local function mouseToTile(x, y)
+  local w, h = love.graphics.getWidth(), love.graphics.getHeight()
+  local wx = x - math.floor(w / 2 - camera.x)
+  local wy = y - math.floor(h / 2 - camera.y)
+  return math.floor(wx / world.grid), math.floor(wy / world.grid)
+end
+
+local function tileOverlapsPlayer(tx, ty)
+  local g = world.grid
+  local r = player.r
+  local tileLeft, tileTop = tx * g, ty * g
+  return player.x + r > tileLeft and player.x - r < tileLeft + g
+     and player.y + r > tileTop  and player.y - r < tileTop + g
+end
+
 function love.mousepressed(x, y, button, istouch, presses)
+  local tx, ty = mouseToTile(x, y)
+
   if button == 1 then
-    local w, h = love.graphics.getWidth(), love.graphics.getHeight()
-    local wx = x - math.floor(w / 2 - camera.x)
-    local wy = y - math.floor(h / 2 - camera.y)
-
-
-    local tx = math.floor(wx / world.grid)
-    local ty = math.floor(wy / world.grid)
-
-    if not world.isSolid(tx, ty) then
+    if not world.isSolid(tx, ty) and not tileOverlapsPlayer(tx, ty) then
       table.insert(world.tiles, {tx, ty, "dirt"})
 
       if not world.solid[tx] then
         world.solid[tx] = {}
       end
       world.solid[tx][ty] = true
+    end
+
+  elseif button == 2 then
+    for i = #world.tiles, 1, -1 do
+      local tile = world.tiles[i]
+      if tile[1] == tx and tile[2] == ty then
+        table.remove(world.tiles, i)
+      end
+    end
+
+
+    if world.solid[tx] then
+      world.solid[tx][ty] = nil
     end
   end
 end
