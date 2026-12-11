@@ -11,6 +11,14 @@ world.colors = {
   tree  = {1, 0, 0}
 }
 
+world.durability = {
+  grass = 0.2,
+  dirt = 0.3,
+  stone = 0.6,
+  iron = 1,
+  crafting = 10000
+}
+
 function setTextures()
   love.graphics.setDefaultFilter("nearest", "nearest")
   world.textures = {
@@ -18,7 +26,8 @@ function setTextures()
     dirt = love.graphics.newImage("sprites/dirt.png"),
     wood = love.graphics.newImage("sprites/wood.png"),
     stone = love.graphics.newImage("sprites/stone.png"),
-    iron = love.graphics.newImage("sprites/iron_ore.png")
+    iron = love.graphics.newImage("sprites/iron_ore.png"),
+    crafting = love.graphics.newImage("sprites/crafting.png")
   }
 end
 
@@ -38,6 +47,7 @@ function world.load()
   setTextures()
   math.randomseed(os.time())
   local level = math.random(7, 9)
+  table.insert(world.tiles, {0, 0, "crafting"})
   for i = -world.size, world.size do
     if math.random(0, 1) == 1 then
       level = level + math.random(-1, 1)
@@ -54,12 +64,14 @@ function world.load()
         table.insert(world.tiles, {i, level - 1 - k, "wood"})
       end
     end
-    for j = 1, 5 do
+        local dirtDepth = math.random(3, 5)
+
+    for j = 1, dirtDepth do
       table.insert(world.tiles, {i, level + j, "dirt"})
       setSolid(i, level + j)
     end
 
-    for l = math.random(4, 5), 20 do
+    for l = dirtDepth + 1, 20 do
       table.insert(world.tiles, {i, level + l, "stone"})
       setSolid(i, level + l)
     end
@@ -105,7 +117,6 @@ function world.draw()
     local texture = world.textures[tile[3]]
 
     if texture then
-      -- skalowanie obrazka do rozmiaru kafelka
       local sx = g / texture:getWidth()
       local sy = g / texture:getHeight()
       love.graphics.setColor(1, 1, 1)

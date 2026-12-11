@@ -3,7 +3,7 @@ camera = require("camera")
 
 gravity = 1500
 
-
+mining = {tx = nil, ty = nil, time = 0, needed = 0}
 
 local function collides(px, py)
   local g = world.grid
@@ -30,6 +30,29 @@ local function spawnPlayer()
   player.onGround = false
 end
 
+local function resetMining()
+  mining.tx, mining.ty = nil, nil
+  mining.time = 0
+  mining.needed = 0
+end
+
+local function mouseToTile(x, y)
+  local w, h = love.graphics.getWidth(), love.graphics.getHeight()
+  local wx = x - math.floor(w / 2 - camera.x)
+  local wy = y - math.floor(h / 2 - camera.y)
+  return math.floor(wx / world.grid), math.floor(wy / world.grid)
+end
+
+local function findTile(tx, ty)
+  for i = #world.tiles, 1, -1 do
+    local tile = world.tiles[i]
+    if tile[1] == tx and tile[2] == ty then
+      return i, tile
+    end
+  end
+  return nil, nil
+end
+
 function love.load()
   world.load()
   love.graphics.setBackgroundColor(.25, .55, 1)
@@ -51,6 +74,7 @@ end
 
 function love.update(dt)
 
+  local realDt = dt
   dt = math.min(dt, 1 / 30)
 
   local g = world.grid
@@ -91,6 +115,37 @@ function love.update(dt)
     spawnPlayer()
   end
 
+
+
+  if love.mouse.isDown(1) then
+    local mx, my = love.mouse.getPosition()
+    local tx, ty = mouseToTile(mx, my)
+    local index, tile = findTile(tx, ty)
+
+    if tile then
+
+      if mining.tx ~= tx or mining.ty ~= ty then
+        mining.tx, mining.ty = tx, ty
+        mining.time = 0
+        mining.needed = world.durability[tile[3]] or 0.5
+      end
+
+      mining.time = mining.time + realDt
+
+      if mining.time >= mining.needed then
+        table.remove(world.tiles, index)
+        if world.solid[tx] then
+          world.solid[tx][ty] = nil
+        end
+        resetMining()
+      end
+    else
+      resetMining()
+    end
+  else
+    resetMining()
+  end
+
   camera.follow(player.x, player.y)
 end
 
@@ -98,6 +153,11 @@ function love.draw()
 
   camera.attach()
     world.draw()
+    if mining.tx then
+      local progress = math.min(mining.time / mining.needed, 1)
+      love.graphics.setColor(0, 0, 0, progress * 0.6)
+      love.graphics.rectangle("fill", mining.tx * world.grid, mining.ty * world.grid, world.grid, world.grid)
+    end
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(
       player.sprite,
@@ -107,6 +167,9 @@ function love.draw()
       player.sprite:getWidth() / 2, player.sprite:getHeight() / 2
     )
   camera.detach()
+
+  love.graphics.print(math.floor(player.x / world.grid), 10, 10)
+  love.graphics.print(math.floor(player.y / world.grid), 10, 35)
 
   love.graphics.setColor(1, 1, 1)
 
@@ -141,6 +204,7 @@ end
 function love.mousepressed(x, y, button, istouch, presses)
   local tx, ty = mouseToTile(x, y)
 
+
   if button == 2 then
     if not world.isSolid(tx, ty) and not tileOverlapsPlayer(tx, ty) then
       table.insert(world.tiles, {tx, ty, "dirt"})
@@ -149,19 +213,6 @@ function love.mousepressed(x, y, button, istouch, presses)
         world.solid[tx] = {}
       end
       world.solid[tx][ty] = true
-    end
-
-  elseif button == 1 then
-    for i = #world.tiles, 1, -1 do
-      local tile = world.tiles[i]
-      if tile[1] == tx and tile[2] == ty then
-        table.remove(world.tiles, i)
-      end
-    end
-
-
-    if world.solid[tx] then
-      world.solid[tx][ty] = nil
     end
   end
 end
