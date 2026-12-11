@@ -17,7 +17,8 @@ function setTextures()
     grass = love.graphics.newImage("sprites/grass.png"),
     dirt = love.graphics.newImage("sprites/dirt.png"),
     wood = love.graphics.newImage("sprites/wood.png"),
-    stone = love.graphics.newImage("sprites/stone.png")
+    stone = love.graphics.newImage("sprites/stone.png"),
+    iron = love.graphics.newImage("sprites/iron_ore.png")
   }
 end
 
@@ -62,7 +63,37 @@ function world.load()
       table.insert(world.tiles, {i, level + l, "stone"})
       setSolid(i, level + l)
     end
+  end
 
+  for _, tile in ipairs(world.tiles) do
+    if tile[3] == "stone" then
+      if math.random(1, 80) == 1 then
+        tile[3] = "iron"
+
+
+        local x, y = tile[1], tile[2]
+
+        for m = 1, math.random(1, 6) do
+
+          local dir = math.random(1, 4)
+          if dir == 1 then
+            x = x + 1
+          elseif dir == 2 then
+            x = x - 1
+          elseif dir == 3 then
+            y = y + 1
+          else
+            y = y - 1
+          end
+
+          for _, other in ipairs(world.tiles) do
+            if other[1] == x and other[2] == y and other[3] == "stone" then
+              other[3] = "iron"
+            end
+          end
+        end
+      end
+    end
   end
 end
 
