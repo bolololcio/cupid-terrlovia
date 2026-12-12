@@ -27,7 +27,8 @@ function setTextures()
     wood = love.graphics.newImage("sprites/wood.png"),
     stone = love.graphics.newImage("sprites/stone.png"),
     iron = love.graphics.newImage("sprites/iron_ore.png"),
-    crafting = love.graphics.newImage("sprites/crafting.png")
+    crafting = love.graphics.newImage("sprites/crafting.png"),
+    plank = love.graphics.newImage("sprites/plank.png")
   }
 end
 

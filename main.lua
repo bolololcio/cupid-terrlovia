@@ -1,6 +1,7 @@
 world = require("world")
 camera = require("camera")
 inventory = require("inventory")
+crafting = require("crafting")
 
 gravity = 1500
 
@@ -214,6 +215,12 @@ function love.keypressed(key)
   local slot = tonumber(key)
   if slot then
     inventory.select(slot)
+  end
+
+  if key == "e" and player.nearInteractable then
+    if player.nearInteractable[3] == "crafting" then
+      crafting.craftAll()
+    end
   end
 end
 
