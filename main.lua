@@ -75,6 +75,14 @@ local function updateInteractable()
   end
 end
 
+local function tileOverlapsPlayer(tx, ty)
+  local g = world.grid
+  local r = player.r
+  local tileLeft, tileTop = tx * g, ty * g
+  return player.x + r > tileLeft and player.x - r < tileLeft + g
+     and player.y + r > tileTop  and player.y - r < tileTop + g
+end
+
 function love.load()
   world.load()
   love.graphics.setBackgroundColor(.25, .55, 1)
@@ -142,6 +150,8 @@ function love.update(dt)
 
   updateInteractable()
 
+  crafting.update(player.nearInteractable)
+
 
   if love.mouse.isDown(1) then
     local mx, my = love.mouse.getPosition()
@@ -159,7 +169,9 @@ function love.update(dt)
       mining.time = mining.time + realDt
 
       if mining.time >= mining.needed then
+
         inventory.add(tile[3])
+
         table.remove(world.tiles, index)
         if world.solid[tx] then
           world.solid[tx][ty] = nil
@@ -201,36 +213,35 @@ function love.draw()
   love.graphics.print(tostring(player.nearInteractable ~= nil), 10, 60)
 
   inventory.draw(world.textures)
+
+  crafting.draw(world.textures)
+
 end
 
 function love.keypressed(key)
   if key == "escape" then
     love.event.quit()
   end
-  if key == "w" and player.onGround then
-    player.vy = -player.jumpSpeed
-    player.onGround = false
+
+  if crafting.open then
+    if key == "w" then
+      crafting.move(-1)
+    elseif key == "s" then
+      crafting.move(1)
+    elseif key == "e" then
+      crafting.craftSelected()
+    end
+  else
+    if key == "w" and player.onGround then
+      player.vy = -player.jumpSpeed
+      player.onGround = false
+    end
   end
 
   local slot = tonumber(key)
   if slot then
     inventory.select(slot)
   end
-
-  if key == "e" and player.nearInteractable then
-    if player.nearInteractable[3] == "crafting" then
-      crafting.craftAll()
-    end
-  end
-end
-
-
-local function tileOverlapsPlayer(tx, ty)
-  local g = world.grid
-  local r = player.r
-  local tileLeft, tileTop = tx * g, ty * g
-  return player.x + r > tileLeft and player.x - r < tileLeft + g
-     and player.y + r > tileTop  and player.y - r < tileTop + g
 end
 
 function love.mousepressed(x, y, button, istouch, presses)
