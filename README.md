@@ -3,9 +3,9 @@
 [![Terrlovia](https://cupid.hackclub.com/api/games/v3qg1c5w1z/thumbnail.png?v=9dd726ff9e17)](https://cupid.hackclub.com/play/v3qg1c5w1z)
 
 You can move around with A and D, jump with W. you can place and break blocks with mouse.
-Press E near crafting to make 4 planks from 1 wood
+There is always crafting table near you
 
-This is one of my first projects in love2d. I am inspired by terratia and minecraft.
+This is one of my first projects in love2d. I am inspired by terraria and minecraft.
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/v3qg1c5w1z)**
 

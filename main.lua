@@ -85,6 +85,7 @@ end
 
 function love.load()
   world.load()
+  jump_sfx = love.audio.newSource("sfx/jump.mp3", "static")
   love.graphics.setBackgroundColor(.25, .55, 1)
 
   player = {
@@ -95,10 +96,28 @@ function love.load()
     jumpSpeed = 650,
     onGround = false,
     scale = 4,
-    sprite = love.graphics.newImage("sprites/player.png"),
     interact_r = 100,
     nearInteractable = nil
   }
+
+
+  player.sprite = {
+    image = love.graphics.newImage("sprites/player.png"),
+    quads = {},
+    frameW = 16,
+    frameH = 16,
+    frames = 4,
+    fps = 4,
+    time = 0
+  }
+  player.sprite.image:setFilter("nearest", "nearest")
+  for i = 0, player.sprite.frames - 1 do
+    player.sprite.quads[i + 1] = love.graphics.newQuad(
+      i * player.sprite.frameW, 0,
+      player.sprite.frameW, player.sprite.frameH,
+      player.sprite.image
+    )
+  end
 
   spawnPlayer()
   camera.follow(player.x, player.y)
@@ -116,6 +135,13 @@ function love.update(dt)
   player.vx = 0
   if love.keyboard.isDown("a") then player.vx = player.vx - player.speed end
   if love.keyboard.isDown("d") then player.vx = player.vx + player.speed end
+
+
+  if player.vx ~= 0 then
+    player.sprite.time = player.sprite.time + dt
+  else
+    player.sprite.time = 0
+  end
 
   local newX = player.x + player.vx * dt
   if collides(newX, player.y, player.r) then
@@ -197,13 +223,19 @@ function love.draw()
       love.graphics.setColor(0, 0, 0, progress * 0.6)
       love.graphics.rectangle("fill", mining.tx * world.grid, mining.ty * world.grid, world.grid, world.grid)
     end
+
+
+    local s = player.sprite
+    local frame = math.floor(s.time * s.fps) % s.frames + 1
+
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(
-      player.sprite,
+      s.image,
+      s.quads[frame],
       player.x, player.y - 8,
       0,
       player.scale, player.scale,
-      player.sprite:getWidth() / 2, player.sprite:getHeight() / 2
+      s.frameW / 2, s.frameH / 2
     )
   camera.detach()
 
@@ -235,6 +267,7 @@ function love.keypressed(key)
     if key == "w" and player.onGround then
       player.vy = -player.jumpSpeed
       player.onGround = false
+      jump_sfx:play()
     end
   end
 
