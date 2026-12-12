@@ -1,13 +1,13 @@
 world = require("world")
 camera = require("camera")
+inventory = require("inventory")
 
 gravity = 1500
 
 mining = {tx = nil, ty = nil, time = 0, needed = 0}
 
-local function collides(px, py)
+local function collides(px, py, r)
   local g = world.grid
-  local r = player.r
   local left   = math.floor((px - r) / g)
   local right  = math.floor((px + r - 0.001) / g)
   local top    = math.floor((py - r) / g)
@@ -53,6 +53,27 @@ local function findTile(tx, ty)
   return nil, nil
 end
 
+
+local function updateInteractable()
+  local g = world.grid
+  player.nearInteractable = nil
+
+  for _, tile in ipairs(world.tiles) do
+    if tile[4] == true then
+
+      local ix = tile[1] * g + g / 2
+      local iy = tile[2] * g + g / 2
+      local dx = player.x - ix
+      local dy = player.y - iy
+
+      if dx ^ 2 + dy ^ 2 <= player.interact_r * player.interact_r then
+        player.nearInteractable = tile
+        break
+      end
+    end
+  end
+end
+
 function love.load()
   world.load()
   love.graphics.setBackgroundColor(.25, .55, 1)
@@ -65,7 +86,9 @@ function love.load()
     jumpSpeed = 650,
     onGround = false,
     scale = 4,
-    sprite = love.graphics.newImage("sprites/player.png")
+    sprite = love.graphics.newImage("sprites/player.png"),
+    interact_r = 100,
+    nearInteractable = nil
   }
 
   spawnPlayer()
@@ -86,7 +109,7 @@ function love.update(dt)
   if love.keyboard.isDown("d") then player.vx = player.vx + player.speed end
 
   local newX = player.x + player.vx * dt
-  if collides(newX, player.y) then
+  if collides(newX, player.y, player.r) then
     if player.vx > 0 then
       newX = math.floor((newX + r) / g) * g - r
     elseif player.vx < 0 then
@@ -99,7 +122,7 @@ function love.update(dt)
   player.vy = player.vy + gravity * dt
   local newY = player.y + player.vy * dt
   player.onGround = false
-  if collides(player.x, newY) then
+  if collides(player.x, newY, player.r) then
     if player.vy > 0 then
       newY = math.floor((newY + r) / g) * g - r
       player.onGround = true
@@ -115,6 +138,8 @@ function love.update(dt)
     spawnPlayer()
   end
 
+
+  updateInteractable()
 
 
   if love.mouse.isDown(1) then
@@ -133,6 +158,7 @@ function love.update(dt)
       mining.time = mining.time + realDt
 
       if mining.time >= mining.needed then
+        inventory.add(tile[3])
         table.remove(world.tiles, index)
         if world.solid[tx] then
           world.solid[tx][ty] = nil
@@ -168,11 +194,12 @@ function love.draw()
     )
   camera.detach()
 
+  love.graphics.setColor(1, 1, 1)
   love.graphics.print(math.floor(player.x / world.grid), 10, 10)
   love.graphics.print(math.floor(player.y / world.grid), 10, 35)
+  love.graphics.print(tostring(player.nearInteractable ~= nil), 10, 60)
 
-  love.graphics.setColor(1, 1, 1)
-
+  inventory.draw(world.textures)
 end
 
 function love.keypressed(key)
@@ -183,15 +210,13 @@ function love.keypressed(key)
     player.vy = -player.jumpSpeed
     player.onGround = false
   end
+
+  local slot = tonumber(key)
+  if slot then
+    inventory.select(slot)
+  end
 end
 
-
-local function mouseToTile(x, y)
-  local w, h = love.graphics.getWidth(), love.graphics.getHeight()
-  local wx = x - math.floor(w / 2 - camera.x)
-  local wy = y - math.floor(h / 2 - camera.y)
-  return math.floor(wx / world.grid), math.floor(wy / world.grid)
-end
 
 local function tileOverlapsPlayer(tx, ty)
   local g = world.grid
@@ -206,8 +231,16 @@ function love.mousepressed(x, y, button, istouch, presses)
 
 
   if button == 2 then
-    if not world.isSolid(tx, ty) and not tileOverlapsPlayer(tx, ty) then
-      table.insert(world.tiles, {tx, ty, "dirt"})
+    local kind = inventory.selectedType()
+
+    if kind
+       and inventory.count(kind) > 0
+       and not world.isSolid(tx, ty)
+       and not findTile(tx, ty)
+       and not tileOverlapsPlayer(tx, ty) then
+
+      inventory.remove(kind)
+      table.insert(world.tiles, {tx, ty, kind, false})
 
       if not world.solid[tx] then
         world.solid[tx] = {}

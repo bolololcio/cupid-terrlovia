@@ -47,7 +47,6 @@ function world.load()
   setTextures()
   math.randomseed(os.time())
   local level = math.random(7, 9)
-  table.insert(world.tiles, {0, 0, "crafting"})
   for i = -world.size, world.size do
     if math.random(0, 1) == 1 then
       level = level + math.random(-1, 1)
@@ -55,24 +54,24 @@ function world.load()
     if level > 10 then
       level = level - 1
     end
-    table.insert(world.tiles, {i, level, "grass"})
+    table.insert(world.tiles, {i, level, "grass", false})
     setSolid(i, level)
     world.surface[i] = level
-    if math.random(1, 10) == 1 then
+    if i ~= 3 and math.random(1, 10) == 1 then
       local height = math.random(1, 4)
       for k = 0, height do
-        table.insert(world.tiles, {i, level - 1 - k, "wood"})
+        table.insert(world.tiles, {i, level - 1 - k, "wood", false})
       end
     end
         local dirtDepth = math.random(3, 5)
 
     for j = 1, dirtDepth do
-      table.insert(world.tiles, {i, level + j, "dirt"})
+      table.insert(world.tiles, {i, level + j, "dirt", false})
       setSolid(i, level + j)
     end
 
     for l = dirtDepth + 1, 20 do
-      table.insert(world.tiles, {i, level + l, "stone"})
+      table.insert(world.tiles, {i, level + l, "stone", false})
       setSolid(i, level + l)
     end
   end
@@ -107,6 +106,7 @@ function world.load()
       end
     end
   end
+  table.insert(world.tiles, {3, world.surface[3] - 1, "crafting", true})
 end
 
 function world.draw()
