@@ -2,7 +2,7 @@ inventory = {}
 
 inventory.items = {}
 
-inventory.order = {"dirt", "stone", "iron", "grass", "wood", "plank"}
+inventory.order = {"dirt", "stone", "iron", "grass", "wood", "plank", "door"}
 
 
 inventory.selected = 1

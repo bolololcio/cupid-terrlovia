@@ -6,7 +6,8 @@ crafting.selected = 1
 
 crafting.recipes = {
   {input = "wood", inputAmount = 1, output = "plank", outputAmount = 4},
-  {input = "iron", inputAmount = 2, output = "stone", outputAmount = 32}
+  {input = "iron", inputAmount = 2, output = "stone", outputAmount = 32},
+  {input = "plank", inputAmount = 6, output = "door", outputAmount = 2}
 
 }
 

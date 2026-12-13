@@ -3,6 +3,8 @@ camera = require("camera")
 inventory = require("inventory")
 crafting = require("crafting")
 daynight = require("daynight")
+npc = require("npc")
+door = require("door")
 
 gravity = 1500
 
@@ -56,6 +58,35 @@ local function findTile(tx, ty)
 end
 
 
+local function inRange(tx, ty)
+  local g = world.grid
+  local dx = player.x - (tx * g + g / 2)
+  local dy = player.y - (ty * g + g / 2)
+  return dx * dx + dy * dy <= player.range * player.range
+end
+
+local function hasLineOfSight(tx, ty)
+  local g = world.grid
+  local x0, y0 = player.x, player.y
+  local x1, y1 = tx * g + g / 2, ty * g + g / 2
+  local dx, dy = x1 - x0, y1 - y0
+  local dist = math.sqrt(dx * dx + dy * dy)
+  local steps = math.max(1, math.ceil(dist / 8))
+
+  for i = 1, steps do
+    local t = i / steps
+    local cx = math.floor((x0 + dx * t) / g)
+    local cy = math.floor((y0 + dy * t) / g)
+
+    if (cx ~= tx or cy ~= ty) and world.isSolid(cx, cy) then
+      return false
+    end
+  end
+
+  return true
+end
+
+
 local function updateInteractable()
   local g = world.grid
   player.nearInteractable = nil
@@ -86,6 +117,8 @@ end
 
 function love.load()
   world.load()
+  npc.load()
+  door.load()
   jump_sfx = love.audio.newSource("sfx/jump.mp3", "static")
   love.graphics.setBackgroundColor(.25, .55, 1)
 
@@ -98,7 +131,8 @@ function love.load()
     onGround = false,
     scale = 4,
     interact_r = 100,
-    nearInteractable = nil
+    nearInteractable = nil,
+    range = 200
   }
 
 
@@ -123,6 +157,8 @@ function love.load()
   spawnPlayer()
   camera.follow(player.x, player.y)
   daynight.update(0)
+
+  --inventory.add("door", 1)
 end
 
 function love.update(dt)
@@ -130,6 +166,8 @@ function love.update(dt)
   local realDt = dt
   dt = math.min(dt, 1 / 30)
   daynight.update(realDt)
+  npc.update(realDt)
+
   local g = world.grid
   local r = player.r
 
@@ -179,6 +217,7 @@ function love.update(dt)
   updateInteractable()
 
   crafting.update(player.nearInteractable)
+  door.update(player.nearInteractable)
 
 
   if love.mouse.isDown(1) then
@@ -186,7 +225,7 @@ function love.update(dt)
     local tx, ty = mouseToTile(mx, my)
     local index, tile = findTile(tx, ty)
 
-    if tile then
+    if tile and inRange(tx, ty) and hasLineOfSight(tx, ty) then
 
       if mining.tx ~= tx or mining.ty ~= ty then
         mining.tx, mining.ty = tx, ty
@@ -198,7 +237,11 @@ function love.update(dt)
 
       if mining.time >= mining.needed then
 
-        inventory.add(tile[3])
+        local kind = tile[3]
+        if kind == "door_open" then
+          kind = "door"
+        end
+        inventory.add(kind)
 
         table.remove(world.tiles, index)
         if world.solid[tx] then
@@ -220,6 +263,7 @@ function love.draw()
 
   camera.attach()
     world.draw()
+    npc.draw()
     if mining.tx then
       local progress = math.min(mining.time / mining.needed, 1)
       love.graphics.setColor(0, 0, 0, progress * 0.6)
@@ -246,16 +290,22 @@ function love.draw()
   love.graphics.print(math.floor(player.y / world.grid), 10, 35)
   love.graphics.print(tostring(player.nearInteractable ~= nil), 10, 60)
   love.graphics.print(daynight.getClock(), 10, 85)
+  love.graphics.print(tostring(player.nearInteractable), 10, 105)
 
   inventory.draw(world.textures)
 
   crafting.draw(world.textures)
+  door.draw()
 
 end
 
 function love.keypressed(key)
   if key == "escape" then
     love.event.quit()
+  end
+
+  if key == "f" then
+    npc.walkTo(npc.list[1], player.x, player.y + player.r)
   end
 
   if crafting.open then
@@ -271,6 +321,9 @@ function love.keypressed(key)
       player.vy = -player.jumpSpeed
       player.onGround = false
       jump_sfx:play()
+    end
+    if key == "e" and door.near then
+      door.toggle(door.tile)
     end
   end
 
@@ -289,13 +342,17 @@ function love.mousepressed(x, y, button, istouch, presses)
 
     if kind
        and inventory.count(kind) > 0
+       and inRange(tx, ty)
        and not world.isSolid(tx, ty)
        and not findTile(tx, ty)
        and not tileOverlapsPlayer(tx, ty) then
-
-      inventory.remove(kind)
-      table.insert(world.tiles, {tx, ty, kind, false})
-
+      if kind == "door" then
+        inventory.remove(kind)
+        table.insert(world.tiles, {tx, ty, kind, true})
+      else
+        inventory.remove(kind)
+        table.insert(world.tiles, {tx, ty, kind, false})
+      end
       if not world.solid[tx] then
         world.solid[tx] = {}
       end

@@ -19,6 +19,12 @@ world.durability = {
   crafting = 10000
 }
 
+
+world.reserved = {
+  [3] = true,
+  [8] = true
+}
+
 function setTextures()
   love.graphics.setDefaultFilter("nearest", "nearest")
   world.textures = {
@@ -28,7 +34,8 @@ function setTextures()
     stone = love.graphics.newImage("sprites/stone.png"),
     iron = love.graphics.newImage("sprites/iron_ore.png"),
     crafting = love.graphics.newImage("sprites/crafting.png"),
-    plank = love.graphics.newImage("sprites/plank.png")
+    plank = love.graphics.newImage("sprites/plank.png"),
+    door = love.graphics.newImage("sprites/door.png")
   }
 end
 
@@ -58,13 +65,14 @@ function world.load()
     table.insert(world.tiles, {i, level, "grass", false})
     setSolid(i, level)
     world.surface[i] = level
-    if i ~= 3 and math.random(1, 10) == 1 then
+    if not world.reserved[i] and math.random(1, 10) == 1 then
       local height = math.random(1, 4)
       for k = 0, height do
         table.insert(world.tiles, {i, level - 1 - k, "wood", false})
       end
     end
-        local dirtDepth = math.random(3, 5)
+
+    local dirtDepth = math.random(3, 5)
 
     for j = 1, dirtDepth do
       table.insert(world.tiles, {i, level + j, "dirt", false})
@@ -107,6 +115,8 @@ function world.load()
       end
     end
   end
+
+
   table.insert(world.tiles, {3, world.surface[3] - 1, "crafting", true})
 end
 
