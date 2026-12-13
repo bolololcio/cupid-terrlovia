@@ -2,6 +2,7 @@ world = require("world")
 camera = require("camera")
 inventory = require("inventory")
 crafting = require("crafting")
+daynight = require("daynight")
 
 gravity = 1500
 
@@ -121,13 +122,14 @@ function love.load()
 
   spawnPlayer()
   camera.follow(player.x, player.y)
+  daynight.update(0)
 end
 
 function love.update(dt)
 
   local realDt = dt
   dt = math.min(dt, 1 / 30)
-
+  daynight.update(realDt)
   local g = world.grid
   local r = player.r
 
@@ -243,6 +245,7 @@ function love.draw()
   love.graphics.print(math.floor(player.x / world.grid), 10, 10)
   love.graphics.print(math.floor(player.y / world.grid), 10, 35)
   love.graphics.print(tostring(player.nearInteractable ~= nil), 10, 60)
+  love.graphics.print(daynight.getClock(), 10, 85)
 
   inventory.draw(world.textures)
 
