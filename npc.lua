@@ -1,8 +1,6 @@
 npc = {}
 
-
 npc.list = {}
-
 
 local sheet = {image = nil, quads = {}, frames = 4, frameW = 16, frameH = 16}
 
@@ -17,7 +15,6 @@ local function loadSheet()
     )
   end
 end
-
 
 local function collides(px, py, r)
   local g = world.grid
@@ -35,8 +32,7 @@ local function collides(px, py, r)
   return false
 end
 
-
-function npc.spawn(tx)
+function npc.spawn(tx, followPlayer)
   local x = tx * world.grid + world.grid / 2
   local y = world.surface[tx] * world.grid
 
@@ -54,21 +50,20 @@ function npc.spawn(tx)
     fps = 4,
     time = 0,
     facing = 1,
-    target = nil
+    target = nil,
+    prevTarget = nil,
+    follow = followPlayer
   })
 end
-
 
 function npc.walkTo(n, x, y)
   n.target = {x = x}
 end
 
-
 function npc.load()
   loadSheet()
-  npc.spawn(8)
+  npc.spawn(8, true)
 end
-
 
 local function obstacleHeight(n, dir)
   local g = world.grid
@@ -91,17 +86,33 @@ local function updateOne(n, dt)
   local g = world.grid
   local r = n.r
 
+  if n.follow and player then
+    local dx = player.x - n.x
+    local dist = math.abs(dx)
+
+    if dist > 250 then
+      local targetX = player.x
+      if dx > 0 then
+        targetX = player.x - 100
+      else
+        targetX = player.x + 100
+      end
+      n.target = {x = targetX}
+    elseif dist < 80 then
+      n.target = nil
+    end
+  end
 
   local dir = 0
   if n.target then
     local dx = n.target.x - n.x
     if math.abs(dx) <= n.arriveDist then
+      n.prevTarget = n.target
       n.target = nil
     else
       dir = dx > 0 and 1 or -1
     end
   end
-
 
   if dir ~= 0 then
     n.facing = dir
@@ -113,6 +124,7 @@ local function updateOne(n, dt)
           n.vy = -n.jumpSpeed
           n.onGround = false
         else
+          n.prevTarget = n.target
           n.target = nil
           dir = 0
         end
@@ -121,7 +133,6 @@ local function updateOne(n, dt)
   end
 
   n.vx = dir * n.speed
-
 
   local cy = n.y - r
   local newX = n.x + n.vx * dt
@@ -133,7 +144,6 @@ local function updateOne(n, dt)
     end
   end
   n.x = newX
-
 
   n.vy = n.vy + gravity * dt
   local newCy = cy + n.vy * dt
@@ -149,13 +159,12 @@ local function updateOne(n, dt)
   end
   n.y = newCy + r
 
-
   if n.y > 5000 then
     n.x, n.y = n.spawnX, n.spawnY
     n.vx, n.vy = 0, 0
+    n.prevTarget = n.target
     n.target = nil
   end
-
 
   if n.vx ~= 0 then
     n.time = n.time + dt
@@ -164,16 +173,13 @@ local function updateOne(n, dt)
   end
 end
 
-
 function npc.update(dt)
-
   local physDt = math.min(dt, 1 / 30)
 
   for _, n in ipairs(npc.list) do
     updateOne(n, physDt)
   end
 end
-
 
 function npc.draw()
   love.graphics.setColor(1, 1, 1)

@@ -305,13 +305,23 @@ function love.keypressed(key)
   end
 
   if key == "f" then
-    npc.walkTo(npc.list[1], player.x, player.y + player.r)
+    --npc.walkTo(npc.list[1], player.x, player.y + player.r)
+    local n = npc.list[1]
+    if n then
+
+      n.follow = not n.follow
+
+
+      if not n.follow then
+        n.target = nil
+      end
+    end
   end
 
   if crafting.open then
-    if key == "w" then
+    if key == "up" then
       crafting.move(-1)
-    elseif key == "s" then
+    elseif key == "down" then
       crafting.move(1)
     elseif key == "e" then
       crafting.craftSelected()
