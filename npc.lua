@@ -1,6 +1,6 @@
 npc = {}
 
--- {x, y, scale, fps, time, speed, facing, target}
+
 npc.list = {}
 
 
@@ -19,14 +19,40 @@ local function loadSheet()
 end
 
 
+local function collides(px, py, r)
+  local g = world.grid
+  local left   = math.floor((px - r) / g)
+  local right  = math.floor((px + r - 0.001) / g)
+  local top    = math.floor((py - r) / g)
+  local bottom = math.floor((py + r - 0.001) / g)
+  for tx = left, right do
+    for ty = top, bottom do
+      if world.isSolid(tx, ty) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+
 function npc.spawn(tx)
+  local x = tx * world.grid + world.grid / 2
+  local y = world.surface[tx] * world.grid
+
   table.insert(npc.list, {
-    x = tx * world.grid + world.grid / 2,
-    y = world.surface[tx] * world.grid,
+    x = x, y = y,
+    spawnX = x, spawnY = y,
+    vx = 0, vy = 0,
+    r = 24,
+    speed = 120,
+    jumpSpeed = 650,
+    maxStep = 2,
+    arriveDist = 12,
+    onGround = false,
     scale = 4,
     fps = 4,
     time = 0,
-    speed = 120,
     facing = 1,
     target = nil
   })
@@ -34,43 +60,117 @@ end
 
 
 function npc.walkTo(n, x, y)
-  n.target = {x = x, y = y}
+  n.target = {x = x}
 end
 
 
 function npc.load()
   loadSheet()
   npc.spawn(8)
-  npc.spawn(10)
+end
+
+
+local function obstacleHeight(n, dir)
+  local g = world.grid
+  local col = math.floor((n.x + dir * (n.r + 2)) / g)
+  local row = math.floor((n.y - 1) / g)
+
+  local h = 0
+  while h <= n.maxStep + 1 and world.isSolid(col, row - h) do
+    h = h + 1
+  end
+
+  if h > 0 and world.isSolid(col, row - h - 1) then
+    return 99
+  end
+
+  return h
+end
+
+local function updateOne(n, dt)
+  local g = world.grid
+  local r = n.r
+
+
+  local dir = 0
+  if n.target then
+    local dx = n.target.x - n.x
+    if math.abs(dx) <= n.arriveDist then
+      n.target = nil
+    else
+      dir = dx > 0 and 1 or -1
+    end
+  end
+
+
+  if dir ~= 0 then
+    n.facing = dir
+
+    if n.onGround then
+      local h = obstacleHeight(n, dir)
+      if h > 0 then
+        if h <= n.maxStep then
+          n.vy = -n.jumpSpeed
+          n.onGround = false
+        else
+          n.target = nil
+          dir = 0
+        end
+      end
+    end
+  end
+
+  n.vx = dir * n.speed
+
+
+  local cy = n.y - r
+  local newX = n.x + n.vx * dt
+  if collides(newX, cy, r) then
+    if n.vx > 0 then
+      newX = math.floor((newX + r) / g) * g - r
+    elseif n.vx < 0 then
+      newX = (math.floor((newX - r) / g) + 1) * g + r
+    end
+  end
+  n.x = newX
+
+
+  n.vy = n.vy + gravity * dt
+  local newCy = cy + n.vy * dt
+  n.onGround = false
+  if collides(n.x, newCy, r) then
+    if n.vy > 0 then
+      newCy = math.floor((newCy + r) / g) * g - r
+      n.onGround = true
+    else
+      newCy = (math.floor((newCy - r) / g) + 1) * g + r
+    end
+    n.vy = 0
+  end
+  n.y = newCy + r
+
+
+  if n.y > 5000 then
+    n.x, n.y = n.spawnX, n.spawnY
+    n.vx, n.vy = 0, 0
+    n.target = nil
+  end
+
+
+  if n.vx ~= 0 then
+    n.time = n.time + dt
+  else
+    n.time = 0
+  end
 end
 
 
 function npc.update(dt)
+
+  local physDt = math.min(dt, 1 / 30)
+
   for _, n in ipairs(npc.list) do
-    n.time = n.time + dt
-
-    if n.target then
-      local dx = n.target.x - n.x
-      local dy = n.target.y - n.y
-      local dist = math.sqrt(dx * dx + dy * dy)
-      local step = n.speed * dt
-
-
-      if dx > 0 then
-        n.facing = 1
-      elseif dx < 0 then
-        n.facing = -1
-      end
-
-      if dist <= step then
-
-        n.x, n.y = n.target.x, n.target.y
-        n.target = nil
-      else
-        n.x = n.x + dx / dist * step
-        n.y = n.y + dy / dist * step
-      end
-    end
+    updateOne(n, physDt)
   end
 end
 
