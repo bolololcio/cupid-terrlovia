@@ -120,7 +120,12 @@ function love.load()
   npc.load()
   door.load()
   jump_sfx = love.audio.newSource("sfx/jump.mp3", "static")
+  diamond_icon = love.graphics.newImage("sprites/diamond_icon.png")
   love.graphics.setBackgroundColor(.25, .55, 1)
+
+
+  uiFont = love.graphics.newFont(14)
+  coinFont = love.graphics.newFont(50)
 
   player = {
     x = 0, y = 0,
@@ -132,8 +137,10 @@ function love.load()
     scale = 4,
     interact_r = 100,
     nearInteractable = nil,
-    range = 200
+    range = 200,
+    coins = 5
   }
+
 
 
   player.sprite = {
@@ -237,11 +244,7 @@ function love.update(dt)
 
       if mining.time >= mining.needed then
 
-        local kind = tile[3]
-        if kind == "door_open" then
-          kind = "door"
-        end
-        inventory.add(kind)
+        world.breakTile(tile)
 
         table.remove(world.tiles, index)
         if world.solid[tx] then
@@ -260,7 +263,7 @@ function love.update(dt)
 end
 
 function love.draw()
-
+  love.graphics.setFont(uiFont)
   camera.attach()
     world.draw()
     npc.draw()
@@ -294,14 +297,27 @@ function love.draw()
 
   inventory.draw(world.textures)
 
+
   crafting.draw(world.textures)
   door.draw()
 
+
+  love.graphics.setFont(coinFont)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(diamond_icon, love.graphics.getWidth() - 150, 50, 0, 4)
+  love.graphics.print(player.coins, love.graphics.getWidth() - 50, 60)
 end
 
 function love.keypressed(key)
   if key == "escape" then
     love.event.quit()
+  end
+
+
+  if key == "w" and player.onGround then
+    player.vy = -player.jumpSpeed
+    player.onGround = false
+    jump_sfx:play()
   end
 
   if key == "f" then
@@ -327,11 +343,6 @@ function love.keypressed(key)
       crafting.craftSelected()
     end
   else
-    if key == "w" and player.onGround then
-      player.vy = -player.jumpSpeed
-      player.onGround = false
-      jump_sfx:play()
-    end
     if key == "e" and door.near then
       door.toggle(door.tile)
     end
@@ -369,4 +380,8 @@ function love.mousepressed(x, y, button, istouch, presses)
       world.solid[tx][ty] = true
     end
   end
+end
+
+function add_coin(num)
+  player.coins = player.coins + num
 end
