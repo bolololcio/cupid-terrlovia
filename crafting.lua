@@ -79,7 +79,7 @@ function crafting.draw(textures)
   end
 
   love.graphics.setColor(1, 1, 1)
-  love.graphics.print("W/S - select   E - craft", px, py + #crafting.recipes * rowH + 5)
+  love.graphics.print("UP/DOWN - select   E - craft", px, py + #crafting.recipes * rowH + 5)
 end
 
 return crafting
