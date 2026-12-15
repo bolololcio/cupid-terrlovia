@@ -62,7 +62,7 @@ end
 
 function npc.load()
   loadSheet()
-  npc.spawn(8, true)
+  --npc.spawn(8, true)
 end
 
 local function obstacleHeight(n, dir)
