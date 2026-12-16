@@ -111,16 +111,20 @@ function love.load()
 	world.load()
 	npc.load()
 	door.load()
-  npc.spawn(8, false)
+	entity.load()
+	resetMining()
+	entity.spawn("zombie", 20, false, true, true)
+	npc.spawn(8, false)
 	quest.new(npc.list[1], {item = "wood", amount = 10, reward = 5})
 	quest.new(npc.list[1], {item = "stone", amount = 20, reward = 8})
 	quest.new(npc.list[1], {item = "iron", amount = 5, reward = 15})
 	jump_sfx = love.audio.newSource("sfx/jump.mp3", "static")
 	diamond_icon = love.graphics.newImage("sprites/diamond_icon.png")
-  heart_icon = love.graphics.newImage("sprites/heart.png")
+	heart_icon = love.graphics.newImage("sprites/heart.png")
 	love.graphics.setBackgroundColor(.25, .55, 1)
 	uiFont = love.graphics.newFont(14)
 	coinFont = love.graphics.newFont(50)
+	gameOverFont = love.graphics.newFont(60) -- raz, nie w kazdej klatce
 	player = {
 		x = 0, y = 0,
 		r = 24,
@@ -133,7 +137,10 @@ function love.load()
 		nearInteractable = nil,
 		range = 200,
 		coins = 5,
-    health = 10
+		health = 10,
+		dead = false,
+		kbx = 0,
+		hurtTimer = 0
 	}
 	player.sprite = {
 		image = love.graphics.newImage("sprites/player.png"),
@@ -158,6 +165,14 @@ function love.load()
 end
 
 function love.update(dt)
+	if player.dead then return end
+	if player.health <= 0 then
+		player.dead = true
+		player.kbx = 0
+		player.hurtTimer = 0
+		return
+	end
+
 	local realDt = dt
 	dt = math.min(dt, 1 / 30)
 	daynight.update(realDt)
@@ -168,6 +183,10 @@ function love.update(dt)
 	player.vx = 0
 	if love.keyboard.isDown("a") then player.vx = player.vx - player.speed end
 	if love.keyboard.isDown("d") then player.vx = player.vx + player.speed end
+	player.vx = player.vx + (player.kbx or 0)
+	player.kbx = (player.kbx or 0) * math.max(0, 1 - 8 * dt)
+	if math.abs(player.kbx) < 5 then player.kbx = 0 end
+	player.hurtTimer = math.max(0, (player.hurtTimer or 0) - dt)
 	if player.vx ~= 0 then
 		player.sprite.time = player.sprite.time + dt
 	else
@@ -190,7 +209,7 @@ function love.update(dt)
 			newY = math.floor((newY + r) / g) * g - r
 			player.onGround = true
 		else
-			newY = (math.floor((newY - r) / g) + 1) * g + r
+			newY = (math.floor((newY + r) / g) + 1) * g + r
 		end
 		player.vy = 0
 	end
@@ -243,7 +262,11 @@ function love.draw()
 	end
 	local s = player.sprite
 	local frame = math.floor(s.time * s.fps) % s.frames + 1
-	love.graphics.setColor(1, 1, 1)
+	if (player.hurtTimer or 0) > 0 then
+		love.graphics.setColor(1, 0.3, 0.3)
+	else
+		love.graphics.setColor(1, 1, 1)
+	end
 	love.graphics.draw(
 		s.image,
 		s.quads[frame],
@@ -268,15 +291,32 @@ function love.draw()
 	love.graphics.draw(diamond_icon, love.graphics.getWidth() - 150, 50, 0, 4)
 	love.graphics.print(player.coins, love.graphics.getWidth() - 70, 60)
 
-  --for i = 1, player.health do
-  --  love.graphics.draw(heart_icon, i*50 + 100, 470, 0, 3)
-  --end
+	for i = 1, player.health do
+		love.graphics.draw(heart_icon, i * 50 + 100, 470, 0, 3)
+	end
+
+	if player.dead then
+		local w, h = love.graphics.getWidth(), love.graphics.getHeight()
+		love.graphics.setColor(0, 0, 0, 0.6)
+		love.graphics.rectangle("fill", 0, 0, w, h)
+		love.graphics.setFont(gameOverFont)
+		love.graphics.setColor(1, 0.25, 0.25)
+		love.graphics.printf("GAME OVER", 0, h / 2 - 70, w, "center")
+		love.graphics.setFont(uiFont)
+		love.graphics.setColor(1, 1, 1)
+		love.graphics.printf("Press R to restart", 0, h / 2 + 10, w, "center")
+	end
 end
 
 function love.keypressed(key)
 	if key == "escape" then
 		love.event.quit()
 	end
+	if key == "r" then
+		love.event.quit("restart")
+		return
+	end
+	if player.dead then return end
 	if key == "w" and player.onGround then
 		player.vy = -player.jumpSpeed
 		player.onGround = false
@@ -313,6 +353,7 @@ function love.keypressed(key)
 end
 
 function love.mousepressed(x, y, button, istouch, presses)
+	if player.dead then return end
 	local tx, ty = mouseToTile(x, y)
 	if button == 2 then
 		local kind = inventory.selectedType()

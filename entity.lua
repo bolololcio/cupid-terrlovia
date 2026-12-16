@@ -42,7 +42,7 @@ local function collides(px, py, r)
 	return false
 end
 
-function entity.spawn(name, tx, followPlayer, wander)
+function entity.spawn(name, tx, followPlayer, wander, hostile)
 	getSheet(name)
 	local x = tx * world.grid + world.grid / 2
 	local y = world.surface[tx] * world.grid
@@ -67,7 +67,13 @@ function entity.spawn(name, tx, followPlayer, wander)
 		follow = followPlayer,
 		wander = wander or false,
 		wanderTimer = rand(1, 4),
-		wanderSpeed = 50
+		wanderSpeed = 50,
+		hostile = hostile or false,
+		aggroRange = 400,
+		attackRange = 55,
+		attackDamage = 1,
+		attackCooldown = 1,
+		attackTimer = 0
 	})
 end
 
@@ -100,18 +106,22 @@ local function updateOne(n, dt)
 	local g = world.grid
 	local r = n.r
 
+	-- wander: co jakis czas losowo rusza w ktoras strone
 	if n.wander then
 		n.wanderTimer = n.wanderTimer - dt
 		if n.wanderTimer <= 0 then
 			if n.target and n.target.wander then
+				-- koniec spaceru -> postoj
 				n.prevTarget = n.target
 				n.target = nil
 				n.wanderTimer = rand(2, 6)
 			elseif not n.target then
+				-- start spaceru: losowa strona i dystans
 				local dir = math.random() < 0.5 and -1 or 1
 				n.target = {x = n.x + dir * rand(2, 6) * g, wander = true}
 				n.wanderTimer = rand(2, 5)
 			else
+				-- ma inny cel (follow / hostile) -> sprawdz za chwile
 				n.wanderTimer = 0.5
 			end
 		end
@@ -131,6 +141,13 @@ local function updateOne(n, dt)
 			n.target = {x = targetX}
 		elseif dist < 80 then
 			n.target = nil
+		end
+	end
+
+	-- hostile: goni gracza, gdy jest blisko
+	if n.hostile and player then
+		if math.abs(player.x - n.x) < n.aggroRange then
+			n.target = {x = player.x}
 		end
 	end
 
@@ -199,6 +216,24 @@ local function updateOne(n, dt)
 		n.vx, n.vy = 0, 0
 		n.prevTarget = n.target
 		n.target = nil
+	end
+
+	-- hostile: atak z bliska
+	if n.hostile and player then
+		n.attackTimer = math.max(0, n.attackTimer - dt)
+		local dx = player.x - n.x
+		local dy = player.y - (n.y - n.r)
+		if n.attackTimer <= 0
+			and math.abs(dx) < n.attackRange
+			and math.abs(dy) < n.attackRange then
+			n.attackTimer = n.attackCooldown
+			player.health = player.health - n.attackDamage
+			player.hurtTimer = 0.25 -- czerwony blysk na GRACZU
+			-- knockback: impuls predkosci, main.lua go plynnie wygasza
+			player.kbx = (dx >= 0 and 1 or -1) * 350
+			player.vy = -280
+			player.onGround = false
+		end
 	end
 
 	if n.vx ~= 0 then

@@ -1,6 +1,6 @@
 # Terrlovia
 
-[![Terrlovia](https://cupid.hackclub.com/api/games/v3qg1c5w1z/thumbnail.png?v=8cf031a8d677)](https://cupid.hackclub.com/play/v3qg1c5w1z)
+[![Terrlovia](https://cupid.hackclub.com/api/games/v3qg1c5w1z/thumbnail.png?v=b2d021722d96)](https://cupid.hackclub.com/play/v3qg1c5w1z)
 
 You can move around with A and D, jump with W. you can place and break blocks with mouse.
 There is always crafting table near you
