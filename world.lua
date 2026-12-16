@@ -109,7 +109,7 @@ function world.load()
 		end
 
 		if not tree and not world.reserved[i] and math.random(1, 20) == 1 then
-			entity.spawn("cow", i, false)
+			entity.spawn("cow", i, false, true)
 		end
 
 		local dirtDepth = math.random(3, 5)

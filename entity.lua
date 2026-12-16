@@ -4,6 +4,10 @@ entity.list = {}
 
 local sheets = {}
 
+local function rand(a, b)
+	return a + math.random() * (b - a)
+end
+
 local function getSheet(name)
 	if sheets[name] then
 		return sheets[name]
@@ -38,7 +42,7 @@ local function collides(px, py, r)
 	return false
 end
 
-function entity.spawn(name, tx, followPlayer)
+function entity.spawn(name, tx, followPlayer, wander)
 	getSheet(name)
 	local x = tx * world.grid + world.grid / 2
 	local y = world.surface[tx] * world.grid
@@ -60,7 +64,10 @@ function entity.spawn(name, tx, followPlayer)
 		facing = 1,
 		target = nil,
 		prevTarget = nil,
-		follow = followPlayer
+		follow = followPlayer,
+		wander = wander or false,
+		wanderTimer = rand(1, 4),
+		wanderSpeed = 50
 	})
 end
 
@@ -93,6 +100,23 @@ local function updateOne(n, dt)
 	local g = world.grid
 	local r = n.r
 
+	if n.wander then
+		n.wanderTimer = n.wanderTimer - dt
+		if n.wanderTimer <= 0 then
+			if n.target and n.target.wander then
+				n.prevTarget = n.target
+				n.target = nil
+				n.wanderTimer = rand(2, 6)
+			elseif not n.target then
+				local dir = math.random() < 0.5 and -1 or 1
+				n.target = {x = n.x + dir * rand(2, 6) * g, wander = true}
+				n.wanderTimer = rand(2, 5)
+			else
+				n.wanderTimer = 0.5
+			end
+		end
+	end
+
 	if n.follow and player then
 		local dx = player.x - n.x
 		local dist = math.abs(dx)
@@ -111,6 +135,7 @@ local function updateOne(n, dt)
 	end
 
 	local dir = 0
+	local moveSpeed = n.speed
 	if n.target then
 		local dx = n.target.x - n.x
 		if math.abs(dx) <= n.arriveDist then
@@ -118,11 +143,14 @@ local function updateOne(n, dt)
 			n.target = nil
 		else
 			dir = dx > 0 and 1 or -1
+			if n.target.wander then
+				moveSpeed = n.wanderSpeed
+			end
 		end
 	end
 
 	if dir ~= 0 then
-		n.facing =  dir * -1
+		n.facing = dir * -1
 
 		if n.onGround then
 			local h = obstacleHeight(n, dir)
@@ -139,7 +167,7 @@ local function updateOne(n, dt)
 		end
 	end
 
-	n.vx = dir * n.speed
+	n.vx = dir * moveSpeed
 
 	local cy = n.y - r
 	local newX = n.x + n.vx * dt

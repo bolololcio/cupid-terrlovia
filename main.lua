@@ -117,6 +117,7 @@ function love.load()
 	quest.new(npc.list[1], {item = "iron", amount = 5, reward = 15})
 	jump_sfx = love.audio.newSource("sfx/jump.mp3", "static")
 	diamond_icon = love.graphics.newImage("sprites/diamond_icon.png")
+  heart_icon = love.graphics.newImage("sprites/heart.png")
 	love.graphics.setBackgroundColor(.25, .55, 1)
 	uiFont = love.graphics.newFont(14)
 	coinFont = love.graphics.newFont(50)
@@ -131,7 +132,8 @@ function love.load()
 		interact_r = 100,
 		nearInteractable = nil,
 		range = 200,
-		coins = 5
+		coins = 5,
+    health = 10
 	}
 	player.sprite = {
 		image = love.graphics.newImage("sprites/player.png"),
@@ -264,7 +266,11 @@ function love.draw()
 	love.graphics.setFont(coinFont)
 	love.graphics.setColor(1, 1, 1)
 	love.graphics.draw(diamond_icon, love.graphics.getWidth() - 150, 50, 0, 4)
-	love.graphics.print(player.coins, love.graphics.getWidth() - 50, 60)
+	love.graphics.print(player.coins, love.graphics.getWidth() - 70, 60)
+
+  --for i = 1, player.health do
+  --  love.graphics.draw(heart_icon, i*50 + 100, 470, 0, 3)
+  --end
 end
 
 function love.keypressed(key)

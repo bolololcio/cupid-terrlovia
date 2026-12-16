@@ -140,7 +140,7 @@ function quest.draw()
 		local w, h = love.graphics.getWidth(), love.graphics.getHeight()
 
 		love.graphics.setColor(1, 1, 1, a)
-		love.graphics.printf(quest.notice.text, w / 2 - 210, h - 103, 420, "center")
+		love.graphics.printf(quest.notice.text, w / 2 - 210, h - 150, 420, "center")
 	end
 
 	love.graphics.setColor(1, 1, 1)
