@@ -4,6 +4,7 @@
 
 You can move around with A and D, jump with W. you can place and break blocks with mouse.
 There is always crafting table near you
+Drop selected item with G
 
 This is one of my first projects in love2d. I am inspired by terraria and minecraft.
 

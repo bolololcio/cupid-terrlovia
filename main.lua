@@ -7,6 +7,8 @@ npc = require("npc")
 door = require("door")
 entity = require("entity")
 quest = require("quest")
+drops = require("drops")
+
 gravity = 1500
 mining = {tx = nil, ty = nil, time = 0, needed = 0}
 
@@ -107,12 +109,38 @@ local function tileOverlapsPlayer(tx, ty)
 		and player.y + r > tileTop and player.y - r < tileTop + g
 end
 
+local function dropSelectedItem()
+	local kind = inventory.selectedType()
+	if not kind or inventory.count(kind) <= 0 then
+		return
+	end
+
+	if not inventory.remove(kind, 1) then
+		return
+	end
+
+	local dir = player.facing or 1
+	local spawnX = player.x + dir * (player.r + 12)
+	local spawnY = player.y - 6
+	local vx = dir * love.math.random(180, 260)
+	local vy = -220
+
+	-- zabezpieczenie, żeby nie wyrzucić itemu w środek ściany
+	if collides(spawnX, spawnY, 14) then
+		spawnX = player.x
+		vx = 0
+	end
+
+	drops.spawn(kind, 1, spawnX, spawnY, vx, vy)
+end
+
 function love.load()
+  entity.load()
 	world.load()
 	npc.load()
 	door.load()
-	entity.load()
 	resetMining()
+	drops.list = {}
 	entity.spawn("zombie", 20, false, true, true)
 	npc.spawn(8, false)
 	quest.new(npc.list[1], {item = "wood", amount = 10, reward = 5})
@@ -132,6 +160,7 @@ function love.load()
 		speed = 250,
 		jumpSpeed = 650,
 		onGround = false,
+		facing = 1,
 		scale = 4,
 		interact_r = 100,
 		nearInteractable = nil,
@@ -178,11 +207,17 @@ function love.update(dt)
 	daynight.update(realDt)
 	npc.update(realDt)
 	entity.update(realDt)
+	drops.update(realDt)
+
 	local g = world.grid
 	local r = player.r
-	player.vx = 0
-	if love.keyboard.isDown("a") then player.vx = player.vx - player.speed end
-	if love.keyboard.isDown("d") then player.vx = player.vx + player.speed end
+	local moveInput = 0
+	if love.keyboard.isDown("a") then moveInput = moveInput - 1 end
+	if love.keyboard.isDown("d") then moveInput = moveInput + 1 end
+	if moveInput ~= 0 then
+		player.facing = moveInput
+	end
+	player.vx = moveInput * player.speed
 	player.vx = player.vx + (player.kbx or 0)
 	player.kbx = (player.kbx or 0) * math.max(0, 1 - 8 * dt)
 	if math.abs(player.kbx) < 5 then player.kbx = 0 end
@@ -209,7 +244,7 @@ function love.update(dt)
 			newY = math.floor((newY + r) / g) * g - r
 			player.onGround = true
 		else
-			newY = (math.floor((newY + r) / g) + 1) * g + r
+			newY = (math.floor((newY - r) / g) + 1) * g + r
 		end
 		player.vy = 0
 	end
@@ -255,6 +290,7 @@ function love.draw()
 	world.draw()
 	npc.draw()
 	entity.draw()
+	drops.draw(world.textures)
 	if mining.tx then
 		local progress = math.min(mining.time / mining.needed, 1)
 		love.graphics.setColor(0, 0, 0, progress * 0.6)
@@ -322,15 +358,18 @@ function love.keypressed(key)
 		player.onGround = false
 		jump_sfx:play()
 	end
-	if key == "f" then
-		local n = npc.list[1]
-		if n then
-			n.follow = not n.follow
-			if not n.follow then
-				n.target = nil
-			end
-		end
+	if key == "g" then
+		dropSelectedItem()
 	end
+	--if key == "f" then
+	--	local n = npc.list[1]
+	--	if n then
+	--		n.follow = not n.follow
+	--		if not n.follow then
+	--			n.target = nil
+	--		end
+	--	end
+	--end
 	if crafting.open then
 		if key == "up" then
 			crafting.move(-1)

@@ -42,10 +42,12 @@ local function collides(px, py, r)
 	return false
 end
 
-function entity.spawn(name, tx, followPlayer, wander, hostile)
+function entity.spawn(name, tx, followPlayer, wander, hostile, spriteDir, scale)
 	getSheet(name)
 	local x = tx * world.grid + world.grid / 2
 	local y = world.surface[tx] * world.grid
+	local dir = (spriteDir == -1) and -1 or 1
+	local entityScale = scale or 4
 
 	table.insert(entity.list, {
 		name = name,
@@ -58,10 +60,11 @@ function entity.spawn(name, tx, followPlayer, wander, hostile)
 		maxStep = 2,
 		arriveDist = 12,
 		onGround = false,
-		scale = 4,
+		scale = entityScale,
 		fps = 4,
 		time = 0,
 		facing = 1,
+		spriteDir = dir,
 		target = nil,
 		prevTarget = nil,
 		follow = followPlayer,
@@ -106,22 +109,21 @@ local function updateOne(n, dt)
 	local g = world.grid
 	local r = n.r
 
-	-- wander: co jakis czas losowo rusza w ktoras strone
 	if n.wander then
 		n.wanderTimer = n.wanderTimer - dt
 		if n.wanderTimer <= 0 then
 			if n.target and n.target.wander then
-				-- koniec spaceru -> postoj
+
 				n.prevTarget = n.target
 				n.target = nil
 				n.wanderTimer = rand(2, 6)
 			elseif not n.target then
-				-- start spaceru: losowa strona i dystans
+
 				local dir = math.random() < 0.5 and -1 or 1
 				n.target = {x = n.x + dir * rand(2, 6) * g, wander = true}
 				n.wanderTimer = rand(2, 5)
 			else
-				-- ma inny cel (follow / hostile) -> sprawdz za chwile
+
 				n.wanderTimer = 0.5
 			end
 		end
@@ -144,7 +146,7 @@ local function updateOne(n, dt)
 		end
 	end
 
-	-- hostile: goni gracza, gdy jest blisko
+
 	if n.hostile and player then
 		if math.abs(player.x - n.x) < n.aggroRange then
 			n.target = {x = player.x}
@@ -167,7 +169,7 @@ local function updateOne(n, dt)
 	end
 
 	if dir ~= 0 then
-		n.facing = dir * -1
+		n.facing = dir
 
 		if n.onGround then
 			local h = obstacleHeight(n, dir)
@@ -218,7 +220,7 @@ local function updateOne(n, dt)
 		n.target = nil
 	end
 
-	-- hostile: atak z bliska
+
 	if n.hostile and player then
 		n.attackTimer = math.max(0, n.attackTimer - dt)
 		local dx = player.x - n.x
@@ -228,8 +230,7 @@ local function updateOne(n, dt)
 			and math.abs(dy) < n.attackRange then
 			n.attackTimer = n.attackCooldown
 			player.health = player.health - n.attackDamage
-			player.hurtTimer = 0.25 -- czerwony blysk na GRACZU
-			-- knockback: impuls predkosci, main.lua go plynnie wygasza
+			player.hurtTimer = 0.25
 			player.kbx = (dx >= 0 and 1 or -1) * 350
 			player.vy = -280
 			player.onGround = false
@@ -256,12 +257,13 @@ function entity.draw()
 	for _, n in ipairs(entity.list) do
 		local s = getSheet(n.name)
 		local frame = math.floor(n.time * n.fps) % s.frames + 1
+		local drawFacing = n.facing * (n.spriteDir or 1)
 		love.graphics.draw(
 			s.image,
 			s.quads[frame],
 			n.x, n.y,
 			0,
-			n.scale * n.facing, n.scale,
+			n.scale * drawFacing, n.scale,
 			s.frameW / 2, s.frameH
 		)
 	end
